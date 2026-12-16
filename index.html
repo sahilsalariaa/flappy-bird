@@ -16,6 +16,7 @@ main{container-type:inline-size;width:min(100vw,56.25dvh)}
 #balance{font-size:4.5cqw}
 #notice{color:#bdeafa;margin:3cqw 0;font-size:3.8cqw}
 #rows button{display:flex;align-items:center;width:100%;height:18cqw;text-align:left;margin-bottom:2.5cqw;border:2px solid #7786ac;padding:1cqw}
+#rows button>*{pointer-events:none}
 #rows button.active{background:#116059;border-color:#85f4c4}
 #rows canvas{width:11cqw;height:11cqw;margin-right:1.5cqw}
 #rows small{display:block;font:600 3.15cqw sans-serif;color:#e0e8ff;margin-top:1cqw}
@@ -36,7 +37,7 @@ main{container-type:inline-size;width:min(100vw,56.25dvh)}
 <section id="panel" role="dialog" aria-modal="true" aria-label="Boost shop" hidden>
 <article><header>BOOST SHOP <span id="balance"></span></header>
 <div id="notice" role="status"></div><div id="rows"></div>
-<p>Journey only • 1 coin per gate<br>Tap a price to unlock and equip.</p>
+<p><span id="modeHint"></span><br>Tap a price to unlock and equip.</p>
 <footer><button id="music"></button><button id="fx"></button></footer>
 <button id="closeShop">DONE</button></article></section></main><script>
 (()=>{'use strict';const c=document.querySelector('canvas'),g=c.getContext('2d',{alpha:false}),W=288,H=512,F=400;g.imageSmoothingEnabled=false;function R(b,x,y,w,h,col){b.fillStyle=col;b.fillRect(x,y,w,h)}function bitmap(w,h,fn){const a=document.createElement('canvas');a.width=w;a.height=h;fn(a.getContext('2d'));return a}const bg=bitmap(W,F,b=>{R(b,0,0,W,F,'#70c5ce');for(let i=-1;i<9;i++){let x=i*39,y=290+(i%3)*5;R(b,x,y+12,43,98,'#edfbdc');R(b,x+6,y+5,31,30,'#edfbdc');R(b,x+14,y,15,10,'#edfbdc')}for(let i=0;i<24;i++){let x=i*13,h=18+i*19%38,y=368-h;R(b,x,y,12,h,'#b6ddc9');R(b,x+2,y-3,8,3,'#b6ddc9');R(b,x+2,y+2,8,h-2,'#d9f0d5');for(let j=0;j<h-4;j+=7){R(b,x+3,y+j+3,2,4,'#a9d7c3');R(b,x+7,y+j+3,2,4,'#a9d7c3')}}for(let j=0;j<2;j++)for(let i=-1;i<18;i++){let x=i*19+j*8,y=365+j*13+i%3*2,col=j?'#88d77c':'#79c76e';R(b,x,y+8,25,35,col);R(b,x+3,y+4,19,12,col);R(b,x+7,y,11,14,col);R(b,x+7,y+2,10,2,'#a5e294')}});
@@ -76,7 +77,7 @@ function updateStore(){
   [...rows.children].forEach((row,i)=>{
     const owned=wallet.owned.includes(i),active=wallet.active===i;
     row.classList.toggle('active',active);
-    row.querySelector('strong').textContent=active?'REMOVE':owned?'EQUIP':items[i][1]+' C';
+    row.querySelector('strong').textContent=active?'UNEQUIP':owned?'EQUIP':items[i][1]+' C';
     row.setAttribute('aria-pressed',String(active));
   });
   musicBtn.textContent='MUSIC '+(wallet.music?'ON':'OFF');
@@ -95,20 +96,20 @@ items.forEach(([name,cost,desc,color],i)=>{
   icons[i].forEach((line,y)=>[...line].forEach((n,x)=>{if(+n)R(b,x*3+1,y*3+1,3,3,['','#282448',color,'#fff'][n])}));
   row.onclick=()=>{
     enableAudio();
-    if(!journey){notice.textContent='Switch to Journey to use boosts';return}
     if(!wallet.owned.includes(i)){
       if(wallet.coins<cost){notice.textContent='Need '+(cost-wallet.coins)+' more coins';sound('no');return}
       wallet.coins-=cost;wallet.owned.push(i);
     }
     wallet.active=wallet.active===i?-1:i;
-    notice.textContent=wallet.active<0?'No boost equipped':name+' equipped!';
+    notice.textContent=wallet.active<0?'No boost equipped':name+(journey?' equipped!':' saved for Journey');
     saveShop();updateStore();sound('buy');
   };
   rows.append(row);
 });
 shop.onclick=()=>{
   enableAudio();updateStore();panel.hidden=false;
-  notice.textContent=!journey?'Switch to Journey to use boosts':wallet.owned.length?'Equip one boost per flight':'10 starting coins • Keep every boost';
+  document.querySelector('#modeHint').textContent=journey?'Journey • Earn coins by passing gates':'Classic • Boosts apply in Journey only';
+  notice.textContent=wallet.active>=0?'Equipped: '+items[wallet.active][0]:wallet.owned.length?'No boost equipped':'10 starting coins • Keep every boost';
   document.querySelector('#closeShop').focus();
 };
 function closeStore(){panel.hidden=true;shop.blur();sound('point')}
